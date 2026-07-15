@@ -88,10 +88,10 @@
     <string name="music_create_playlist_string">Създай нов плейлист!</string>
     <string name="music_play_playlist_string">Слушай плейлиста!</string>
     <string name="music_add_song_to_playlist_string">Добави към\nплейлиста!</string>
-    <string name="music_delete_playlist_string">Изтриий\nплейлиста!</string>
+    <string name="music_delete_playlist_string">Изтрий\nплейлиста!</string>
     <string name="music_remove_song_from_playlist_string">Извади от\nплейлиста!</string>
-    <string name="music_playlist_rem_title_string">Избери песни да се премахнат от nплейлиста!</string>
-    <string name="music_playlist_add_title_string">Избери песни да се добавят към nплейлиста!</string>
+    <string name="music_playlist_rem_title_string">Избери песни да се премахнат от \nплейлиста!</string>
+    <string name="music_playlist_add_title_string">Избери песни да се добавят към \nплейлиста!</string>
     <string name="dialog_playlist_delete">Да бъде ли изтрит плейлист</string>
     <string name="create_new_playlist_string">Избери име на новия плейлист</string>
     <string name="vocal">Вокал</string>
@@ -102,7 +102,7 @@
     <string name="beseda_local_search_button_string">Търси в тази беседа</string>
     <string name="beseda_global_search_button_string">Търси навсякъде</string>
     <string name="music_notification_channel_name">Пробуждане</string>
-    <string name="music_notification_channel_description">Нотификацияи за Пробуждане</string>
+    <string name="music_notification_channel_description">Нотификации за Пробуждане</string>
     <string name="music_download_all_string">Свали всички!</string>
     <string name="music_download_string">Свали!</string>
     <string name="music_download_title_string">Пробуждане - Песен</string>
