@@ -1,9 +1,20 @@
-*.iml
-.gradle
-/local.properties
-/.idea/workspace.xml
-/.idea/libraries
+# Operating system files
 .DS_Store
-/build
-/captures
-.externalNativeBuild
+Thumbs.db
+Desktop.ini
+
+# Local build files
+.gradle/
+build/
+local.properties
+
+# Signing credentials
+*.jks
+*.keystore
+*.p12
+*.p8
+
+# Crash logs
+*.stackdump
+hs_err_pid*.log
+replay_pid*.log

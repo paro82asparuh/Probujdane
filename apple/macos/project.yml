@@ -1,0 +1,43 @@
+name: Probujdane
+options:
+  bundleIdPrefix: com.grigorov.asparuh
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.4"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Probujdane:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Sources/Probujdane
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.grigorov.asparuh.probujdane.macos
+        PRODUCT_NAME: Probujdane
+        INFOPLIST_FILE: Sources/Probujdane/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.10"
+        CURRENT_PROJECT_VERSION: "14"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+schemes:
+  Probujdane:
+    build:
+      targets:
+        Probujdane: all
+    run:
+      config: Debug
+    test:
+      config: Debug
