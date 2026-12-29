@@ -1560,22 +1560,11 @@ public class MusicEntireActivity extends AppCompatActivity implements PlaylistDe
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     String newPlaylistName = input.getText().toString();
-                    playlistsDBhelper playlistsDB = new playlistsDBhelper(getApplicationContext());
-                    Cursor rs = null;
-                    Integer newPlaylistID;
+                    String newPlaylistID;
+                    playlistsDBhelperWriter playlistsDBwriter =
+                            new playlistsDBhelperWriter(getApplicationContext());
                     try {
-                        rs = playlistsDB.getAll();
-                        newPlaylistID = rs.getCount() + 1;
-                    } finally {
-                        if (!rs.isClosed()) {
-                            rs.close();
-                        }
-                        playlistsDB.close();
-                    }
-                    playlistsDBhelperWriter playlistsDBwriter = new playlistsDBhelperWriter (getApplicationContext());
-                    try {
-                        playlistsDBwriter.insertPlaylist(
-                                newPlaylistID.toString(),
+                        newPlaylistID = playlistsDBwriter.insertPlaylist(
                                 newPlaylistName,
                                 songOnScreen.getSongID(),
                                 song2PlaylistType.toString()
@@ -1583,7 +1572,7 @@ public class MusicEntireActivity extends AppCompatActivity implements PlaylistDe
                     } finally {
                         playlistsDBwriter.close();
                     }
-                    showPlaylistLayout(newPlaylistID.toString());
+                    showPlaylistLayout(newPlaylistID);
                 }
             });
             builder.setNegativeButton("Cancel", new DialogInterface.OnClickListener() {
@@ -1602,22 +1591,11 @@ public class MusicEntireActivity extends AppCompatActivity implements PlaylistDe
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     String newPlaylistName = input.getText().toString();
-                    playlistsDBhelper playlistsDB = new playlistsDBhelper(getApplicationContext());
-                    Cursor rs = null;
-                    Integer newPlaylistID;
+                    String newPlaylistID;
+                    playlistsDBhelperWriter playlistsDBwriter =
+                            new playlistsDBhelperWriter(getApplicationContext());
                     try {
-                        rs = playlistsDB.getAll();
-                        newPlaylistID = rs.getCount() + 1;
-                    } finally {
-                        if (!rs.isClosed()) {
-                            rs.close();
-                        }
-                        playlistsDB.close();
-                    }
-                    playlistsDBhelperWriter playlistsDBwriter = new playlistsDBhelperWriter (getApplicationContext());
-                    try {
-                        playlistsDBwriter.insertPlaylist(
-                                newPlaylistID.toString(),
+                        newPlaylistID = playlistsDBwriter.insertPlaylist(
                                 newPlaylistName,
                                 "",
                                 ""
@@ -1625,13 +1603,14 @@ public class MusicEntireActivity extends AppCompatActivity implements PlaylistDe
                     } finally {
                         playlistsDBwriter.close();
                     }
-                    playlistOnScreen = new Playlist (newPlaylistID.toString(),
+                    playlistOnScreen = new Playlist(
+                            newPlaylistID,
                             newPlaylistName,
                             "",
                             "",
                             getApplicationContext()
                     );
-                    showPlaylistAddSongLayout ();
+                    showPlaylistAddSongLayout();
                 }
             });
             builder.setNegativeButton("Cancel", new DialogInterface.OnClickListener() {

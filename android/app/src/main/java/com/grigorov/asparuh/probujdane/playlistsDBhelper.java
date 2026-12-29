@@ -8,6 +8,8 @@ import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.util.Log;
+import android.database.DatabaseUtils;
+import java.util.ArrayList;
 
 import java.io.File;
 
@@ -18,11 +20,14 @@ import java.io.File;
 public class playlistsDBhelper extends SQLiteOpenHelper {
 
     private static Context contextFromConstructor;
+    static final int DATABASE_VERSION = 2;
 
     SQLiteDatabase db;
 
     public playlistsDBhelper(Context context) {
-        super(context, new File(context.getExternalFilesDir(null), "playlists_sqlite.db").getAbsolutePath() , null, 1);
+        super(context, new File(context.getExternalFilesDir(null),
+                        "playlists_sqlite.db").getAbsolutePath(),
+                null, DATABASE_VERSION);
         contextFromConstructor = context;
         db = this.getReadableDatabase();
     }
@@ -59,11 +64,72 @@ public class playlistsDBhelper extends SQLiteOpenHelper {
         } catch (SQLException mSQLException) {
             Log.e("Loginerror", "getproductData >>" + mSQLException.toString());
         }
+        createUniquePlaylistIndex(db);
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+    public void onUpgrade(SQLiteDatabase db,
+                          int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            upgradePlaylistIDs(db);
+        }
+    }
 
+    static String getNextPlaylistID(SQLiteDatabase db) {
+
+        long nextID = DatabaseUtils.longForQuery(
+                db,
+                "SELECT COALESCE(MAX(CAST(ID AS INTEGER)), 2) + 1 "
+                        + "FROM table1;",
+                null
+        );
+
+        nextID = Math.max(3L, nextID);
+
+        if (nextID > Integer.MAX_VALUE) {
+            throw new IllegalStateException(
+                    "Playlist ID limit reached"
+            );
+        }
+
+        return Long.toString(nextID);
+    }
+
+    static void createUniquePlaylistIndex(SQLiteDatabase db) {
+        try {
+            db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS "
+                            + "idx_playlists_id ON table1 (ID);"
+            );
+        } catch (SQLException e) {
+            Log.e("PlaylistDB",
+                    "Failed to create unique playlist index", e);
+            throw e;
+        }
+    }
+
+    static void upgradePlaylistIDs(SQLiteDatabase db) {
+        ArrayList<Long> rowsToRepair = new ArrayList<>();
+        try (Cursor rs = db.rawQuery(
+                "SELECT rowid FROM table1 "
+                        + "WHERE ID IS NULL OR rowid NOT IN "
+                        + "(SELECT MIN(rowid) FROM table1 "
+                        + "GROUP BY ID) "
+                        + "ORDER BY rowid;",
+                null)) {
+
+            while (rs.moveToNext()) {
+                rowsToRepair.add(rs.getLong(0));
+            }
+        }
+        for (long rowID : rowsToRepair) {
+            String newPlaylistID = getNextPlaylistID(db);
+            db.execSQL(
+                    "UPDATE table1 SET ID = ? WHERE rowid = ?;",
+                    new Object[] { newPlaylistID, rowID }
+            );
+        }
+        createUniquePlaylistIndex(db);
     }
 
     public Cursor getAll () {

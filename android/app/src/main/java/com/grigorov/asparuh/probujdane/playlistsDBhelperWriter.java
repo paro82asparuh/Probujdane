@@ -16,7 +16,10 @@ public class playlistsDBhelperWriter extends SQLiteOpenHelper {
     SQLiteDatabase db;
 
     public playlistsDBhelperWriter(Context context) {
-        super(context, new File(context.getExternalFilesDir(null), "playlists_sqlite.db").getAbsolutePath() , null, 1);
+
+        super(context, new File(context.getExternalFilesDir(null),
+                        "playlists_sqlite.db").getAbsolutePath(),
+                null, playlistsDBhelper.DATABASE_VERSION);
         contextFromConstructor = context;
         db = this.getWritableDatabase();
     }
@@ -53,11 +56,15 @@ public class playlistsDBhelperWriter extends SQLiteOpenHelper {
         } catch (SQLException mSQLException) {
             Log.e("Loginerror", "getproductData >>" + mSQLException.toString());
         }
+        playlistsDBhelper.createUniquePlaylistIndex(db);
     }
 
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-
+    public void onUpgrade(SQLiteDatabase db,
+                          int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            playlistsDBhelper.upgradePlaylistIDs(db);
+        }
     }
 
     public void initializePlaylistsDB (Context context) {
@@ -103,14 +110,30 @@ public class playlistsDBhelperWriter extends SQLiteOpenHelper {
         );
     }
 
-    public void insertPlaylist (String playlistID, String playlistName, String playlistSongsString, String playlistPlayTypeString) {
-        db.execSQL("INSERT INTO table1 (ID, Name, Songs, PlayType) VALUES(" +
-                "'" + playlistID + "', " +
-                "'" + playlistName + "', " +
-                "'" + playlistSongsString + "', " +
-                "'" + playlistPlayTypeString +
-                "');"
-        );
+    public String insertPlaylist(
+            String playlistName,
+            String playlistSongsString,
+            String playlistPlayTypeString) {
+        db.beginTransaction();
+        try {
+            String playlistID =
+                    playlistsDBhelper.getNextPlaylistID(db);
+            db.execSQL(
+                    "INSERT INTO table1 "
+                            + "(ID, Name, Songs, PlayType) "
+                            + "VALUES (?, ?, ?, ?);",
+                    new Object[] {
+                            playlistID,
+                            playlistName,
+                            playlistSongsString,
+                            playlistPlayTypeString
+                    }
+            );
+            db.setTransactionSuccessful();
+            return playlistID;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     @Override
