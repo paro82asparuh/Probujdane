@@ -25,12 +25,19 @@ enum Route: Hashable {
     case besediMenu
     case besediOtherMenu
     case besediList(BesediType)
+    case besediCycle(BesediCycle)
     case beseda(BesedaSummary, String)      // summary + заявка за маркиране (може "")
     case bookMenu
     case nauka
     case zavet
     case simpleReader(SimpleSource)
     case simpleItem(SimpleSource, Int)
+    case extraLibrary
+    case extraList(String, String)
+    case extraItem(Int)
+    case favorites
+    case notesList
+    case noteEditor(NoteTarget)
     case notifications
 }
 
@@ -46,8 +53,23 @@ struct ContentView: View {
                 DownloadView()
             }
         }
-        .onChange(of: data.state) { _, _ in
+        .overlay(alignment: .bottom) {
+            SoundCloudHost()
+                .environmentObject(env.soundcloud)
+        }
+        .task {
+            await data.prepareFromBundleIfNeeded()
+            await data.ensureExtraDataIfNeeded()
+            env.openExtraIfReady()
+        }
+        .onChange(of: data.state) { _, newState in
             env.refreshAfterDataChange()
+            if newState == .ready {
+                Task {
+                    await data.ensureExtraDataIfNeeded()
+                    env.openExtraIfReady()
+                }
+            }
         }
     }
 }
@@ -147,6 +169,8 @@ struct RouteDestination: View {
             BesediMenuView(showOther: true)
         case .besediList(let type):
             BesediListView(type: type)
+        case .besediCycle(let cycle):
+            BesediListView(type: .predSestrite, ids: cycle.ids, customTitle: cycle.title)
         case .beseda(let summary, let query):
             BesedaView(summary: summary, initialQuery: query)
         case .bookMenu:
@@ -159,6 +183,18 @@ struct RouteDestination: View {
             SimpleReaderView(source: source)
         case .simpleItem(let source, let id):
             SimpleItemView(source: source, itemID: id)
+        case .extraLibrary:
+            ExtraLibraryView()
+        case .extraList(let collection, let title):
+            ExtraListView(collection: collection, title: title)
+        case .extraItem(let id):
+            ExtraReaderView(itemID: id)
+        case .favorites:
+            FavoritesView()
+        case .notesList:
+            NotesListView()
+        case .noteEditor(let target):
+            NoteEditorView(target: target)
         case .notifications:
             NotificationPlaceholderView()
         }

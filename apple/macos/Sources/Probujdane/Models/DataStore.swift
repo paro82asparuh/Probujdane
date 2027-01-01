@@ -106,6 +106,12 @@ final class DataStore: ObservableObject {
     }
 
     static let archiveURL = URL(string: "https://dl.dropboxusercontent.com/s/qfaxecicfvf1y34/besedi_sqlite.zip?dl=0")!
+    /// Име на архива, вграден в приложението (от v1.11 нататък — цялата база е в бънда).
+    static let bundledArchiveName = "besedi_sqlite"
+    /// Допълнителен архив от BeinsaBG (Свещени думи на Учителя, ноти, Библията…).
+    static let extraArchiveName = "beinsabg_extra"
+    /// Версия на допълнителния архив — при промяна се разопакова наново.
+    static let extraArchiveVersion = "2026-12-26.1"
     static let requiredDatabases = [
         "besedi_sqlite.db", "formuli_sqlite.db", "molitvi_sqlite.db",
         "music_sqlite.db", "nauka_vyzpitanie_sqlite.db", "zavet_sqlite.db"
@@ -119,6 +125,37 @@ final class DataStore: ObservableObject {
     let dataDirectory: URL
     private var downloader: FileDownloader?
 
+    /// Вграденият в бънда архив (ако има такъв — v1.11+).
+    var bundledArchiveURL: URL? {
+        Bundle.main.url(forResource: Self.bundledArchiveName, withExtension: "zip")
+    }
+
+    var hasBundledArchive: Bool { bundledArchiveURL != nil }
+
+    var bundledExtraArchiveURL: URL? {
+        Bundle.main.url(forResource: Self.extraArchiveName, withExtension: "zip")
+    }
+
+    /// Допълнителният архив (beinsabg_extra.db) е разопакован.
+    var hasExtraData: Bool {
+        FileManager.default.fileExists(atPath: dataDirectory.appendingPathComponent("beinsabg_extra.db").path)
+    }
+
+    /// Разопакова допълнителния архив веднъж (или когато версията е нова).
+    func ensureExtraDataIfNeeded() async {
+        guard let zipURL = bundledExtraArchiveURL else { return }
+        let dir = dataDirectory
+        let marker = dir.appendingPathComponent("beinsabg_extra.version")
+        let current = (try? String(contentsOf: marker, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if hasExtraData && current == Self.extraArchiveVersion { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        _ = try? await Task.detached(priority: .userInitiated) {
+            try ZipExtractor.extract(zipURL: zipURL, to: dir) { _ in }
+        }.value
+        try? Self.extraArchiveVersion.write(to: marker, atomically: true, encoding: .utf8)
+        excludeFromBackup()
+    }
+
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
@@ -129,12 +166,27 @@ final class DataStore: ObservableObject {
 
     // MARK: - Проверки
 
+    /// Потребителски данни (плейлисти, любими, бележки). НЕ е изключена от backup —
+    /// влиза в iCloud/iTunes backup (за разлика от `dataDirectory`).
+    var userDirectory: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        return base.appendingPathComponent("ProbujdaneUser", isDirectory: true)
+    }
+
     func databaseURL(_ name: String) -> URL {
         dataDirectory.appendingPathComponent(name)
     }
 
     func picturesDirectory() -> URL {
         dataDirectory.appendingPathComponent("besedi_pictures", isDirectory: true)
+    }
+
+    /// URL на медия от допълнителния пакет (напр. PDF с ноти).
+    func extraMediaURL(path: String) -> URL {
+        dataDirectory
+            .appendingPathComponent("beinsabg_extra_media", isDirectory: true)
+            .appendingPathComponent(path)
     }
 
     func mediaDirectory(for song: Song) -> URL {
@@ -170,8 +222,31 @@ final class DataStore: ObservableObject {
 
     // MARK: - Сваляне + разопаковане
 
+    /// При старт: ако няма данни, но има вграден архив — разопакова го автоматично.
+    func prepareFromBundleIfNeeded() async {
+        guard state == .missing, hasBundledArchive else { return }
+        await installBundledArchive()
+    }
+
+    /// Разопакова вградената в приложението база (без сваляне от мрежата).
+    func installBundledArchive() async {
+        guard !state.isBusy else { return }
+        guard let zipURL = bundledArchiveURL else { return }
+        do {
+            try checkDiskSpace()
+            try await extract(zipURL: zipURL, removeArchive: false)
+        } catch {
+            state = .failed(Self.describe(error))
+        }
+    }
+
     func downloadAndExtract() async {
         guard !state.isBusy else { return }
+        // Ако базата е вградена в приложението — ползваме нея (офлайн, без мрежа).
+        if hasBundledArchive {
+            await installBundledArchive()
+            return
+        }
 
         do {
             try checkDiskSpace()
@@ -230,7 +305,7 @@ final class DataStore: ObservableObject {
         }
     }
 
-    private func extract(zipURL: URL) async throws {
+    private func extract(zipURL: URL, removeArchive: Bool = true) async throws {
         state = .extracting(0)
         let dir = dataDirectory
         let result: Int = try await Task.detached(priority: .userInitiated) {
@@ -243,7 +318,7 @@ final class DataStore: ObservableObject {
             }
         }.value
         _ = result
-        try? FileManager.default.removeItem(at: zipURL)
+        if removeArchive { try? FileManager.default.removeItem(at: zipURL) }
         excludeFromBackup()
 
         guard isDataPresent() else {
@@ -265,8 +340,8 @@ final class DataStore: ObservableObject {
         let values = try? dataDirectory.deletingLastPathComponent()
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         if let available = values?.volumeAvailableCapacityForImportantUsage {
-            // Нужни са ~1.1 GB за zip + разопаковани.
-            if available < 1_200_000_000 {
+            // Разопакованата база е ~1.3 GB (с всички песни).
+            if available < 1_800_000_000 {
                 throw DataError.noSpace(available: Int64(available))
             }
         }
@@ -293,7 +368,7 @@ final class DataStore: ObservableObject {
             case .badDownload(let got): return "Сваленият файл е твърде малък (\(got) B) — вероятно няма връзка или адресът е сменен."
             case .sizeMismatch(let e, let a): return "Сваленият файл е с грешен размер: очаквани \(e) B, получени \(a) B."
             case .incomplete: return "След разопаковане липсват файлове от данните."
-            case .noSpace(let available): return "Няма достатъчно място. Свободни: \(available / 1_000_000) MB, нужни: ~1100 MB."
+            case .noSpace(let available): return "Няма достатъчно място. Свободни: \(available / 1_000_000) MB, нужни: ~1800 MB."
             }
         }
     }

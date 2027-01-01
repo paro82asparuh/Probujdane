@@ -19,7 +19,9 @@ struct DownloadView: View {
                     Text("Пробуждане")
                         .font(.largeTitle.bold())
 
-                    Text("За да четете беседите, книгите и музиката, приложението трябва да свали базата с данни (около 422 MB) — еднократно, след което всичко работи офлайн.")
+                    Text(data.hasBundledArchive
+                         ? "За да четете беседите, книгите и музиката, приложението разопакова вградената база с данни (около 1 GB, с всички песни) — еднократно, след което всичко работи офлайн."
+                         : "За да четете беседите, книгите и музиката, приложението трябва да свали базата с данни (около 422 MB) — еднократно, след което всичко работи офлайн.")
                         .font(.body)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
@@ -46,7 +48,9 @@ struct DownloadView: View {
                             .padding(.horizontal)
                     }
 
-                    Text("Архивът е besedi_sqlite.zip — може да го свалите и на друго устройство и да го прехвърлите.")
+                    Text(data.hasBundledArchive
+                         ? "Всички данни са вградени в приложението (besedi_sqlite.zip)."
+                         : "Архивът е besedi_sqlite.zip — може да го свалите и на друго устройство и да го прехвърлите.")
                         .font(.footnote)
                         .foregroundStyle(.tertiary)
                         .multilineTextAlignment(.center)

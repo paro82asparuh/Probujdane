@@ -5,25 +5,26 @@
 Учителя, паневритмия и песни, молитви, формули, „Науката и възпитанието“, „Завета на
 цветните лъчи на светлината“, FTS търсене с маркирани попадения.
 
-Произход: Android код `paro82asparuh/Probujdane` (комит `a0b2f8f`);
-iOS портът е в [`../ios/`](../ios/) — този проект е неговият macOS близнак (същите
+Произход: Android код `/tmp/Probujdane` (git `paro82asparuh/Probujdane`, комит `a0b2f8f`);
+iOS портът е в `Probujdane-iOSPort/` — този проект е неговият macOS близнак (същите
 модели/store-ове, адаптирани изгледи).
 
 ## Състояние
 
+- ✅ **Версия 1.12 (build 16)**: ЦЯЛАТА база е вградена в бънда — `besedi_sqlite.zip` (~1.06 GB) съдържа 6-те бази, 2698 картини и **всички 302 песни/паневритмия**; при първи старт се разопакова автоматично офлайн (~12–20 сек, ~1.3 GB).
 - ✅ Всички екрани: Начало, Беседи (меню/списък/четец), Търсене, Музика (песни,
   паневритмия, плейлисти), Книги (Наука, Завет, Молитви, Формули), Настройки
 - ✅ Плейър: AVAudioPlayer, мини плейър, голям екран с текст на песента (sheet), вокал/инструментал избор
 - ✅ Сваляне на данните (`besedi_sqlite.zip`, 422 MB), на липсващи песни при поискване и „Свали всички песни“ наведнъж (Настройки → Музика)
   (Dropbox линковете от `music_sqlite.db`), `ZipExtractor` (deflate)
 - ✅ Иконка в macOS стил: портретът на Учителя в squircle карта 824×824 върху 1024 платно (прозрачни полета, мека сянка) — `Assets-macOS-icon-1024.png` + AppIcon.appiconset (16…1024)
-- ✅ Кодът се компилира: `BUILD SUCCEEDED` (Xcode 26.3, macOS 15.7, Apple Silicon, adhoc подпис)
+- ✅ Кодът се компилира: `BUILD SUCCEEDED` (Xcode 26.3; universal arm64+x86_64, Release 1.11, adhoc подпис)
 
 ## Билд (на Mac с Xcode)
 
 ```bash
-brew install xcodegen          # тествано с 2.49.1
-cd apple/macos                   # от корена на клонирания репозиторий
+brew install xcodegen          # вече е инсталиран (2.49.1)
+cd ~/Documents/Code/Probujdane-macOSPort
 ./Scripts/generate.sh          # → Probujdane.xcodeproj
 ./Scripts/build-mac.sh         # Debug, adhoc подпис (без team/keychain)
 open build/Build/Products/Debug/Probujdane.app
@@ -32,7 +33,7 @@ open build/Build/Products/Debug/Probujdane.app
 Или отвори `Probujdane.xcodeproj` в Xcode и натисни ⌘R.
 
 - Deployment target: macOS 14.0
-- Bundle id: `com.grigorov.asparuh.probujdane.macos`
+- Bundle id: `bg.uzunov.probujdane.macos`
 - Данни: `~/Library/Application Support/Probujdane/` (същият формат като iOS)
 
 ## Разлики спрямо iOS версията

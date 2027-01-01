@@ -93,33 +93,80 @@ struct SimpleItemView: View {
 
     @State private var item: SimpleTextItem?
     @State private var loading = true
+    @State private var noteTarget: NoteTarget?
+    @State private var chromeVisible = true
+
+    /// Едно докосване по текста: скрива/показва контролите.
+    private func toggleChrome() {
+        withAnimation(.easeOut(duration: 0.18)) { chromeVisible.toggle() }
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                if loading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
-                } else if let item {
-                    if !item.title.isEmpty {
-                        Text(item.title)
-                            .font(.title3.bold())
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .multilineTextAlignment(.center)
+        Group {
+        if settings.readingMode == .book {
+            bookContent
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if loading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 40)
+                    } else if let item {
+                        if !item.title.isEmpty {
+                            Text(item.title)
+                                .font(.title3.bold())
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .multilineTextAlignment(.center)
+                        }
+                        Text(item.text)
+                            .font(.system(size: CGFloat(settings.textSize)))
+                            .textSelection(.enabled)
+                            .onTapGesture { toggleChrome() }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        ContentUnavailableView("Няма данни", systemImage: source.icon)
                     }
-                    Text(item.text)
-                        .font(.system(size: CGFloat(settings.textSize)))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    ContentUnavailableView("Няма данни", systemImage: source.icon)
                 }
+                .padding(16)
+                .readerScrollMarker(space: "readerScroll")
             }
-            .padding(16)
         }
+        }
+        .coordinateSpace(name: "readerScroll")
+        .readerScrollTracking(visible: $chromeVisible)
+        .readerChrome(visible: chromeVisible)
         .navigationTitle(item?.title ?? source.title)
+        .userActionsToolbar(kind: UserStore.Kind.simple,
+                            ref: UserStore.simpleRef(source, id: itemID),
+                            title: item?.title.isEmpty == false ? (item?.title ?? source.title) : source.title,
+                            subtitle: source.title,
+                            noteTarget: $noteTarget)
+        .sheet(item: $noteTarget) { NoteEditorView(target: $0) }
         .task { await load() }
+    }
+
+    private var bookContent: some View {
+        BookPagedView(paras: bookParas, onTap: { toggleChrome() })
+            .navigationTitle(item?.title ?? source.title)
+            .userActionsToolbar(kind: UserStore.Kind.simple,
+                                ref: UserStore.simpleRef(source, id: itemID),
+                                title: item?.title.isEmpty == false ? (item?.title ?? source.title) : source.title,
+                                subtitle: source.title,
+                                noteTarget: $noteTarget)
+    }
+
+    private var bookParas: [BookPara] {
+        var out: [BookPara] = []
+        var i = 0
+        if let item {
+            if !item.title.isEmpty {
+                out.append(BookPara(id: i, text: item.title, kind: .title, serif: false)); i += 1
+            }
+            let t = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !t.isEmpty { out.append(BookPara(id: i, text: t, kind: .body, serif: false)); i += 1 }
+        }
+        return out
     }
 
     private func load() async {

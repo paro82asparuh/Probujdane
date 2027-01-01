@@ -15,6 +15,7 @@ struct MusicView: View {
     @State private var newPlaylistName = ""
     @State private var playChooser: PlayChoice?
     @State private var showPlayer = false
+    @State private var noteOnly: [ExtraStore.Item] = []
 
     /// Песен, за която да изберем вокал/инструментал, преди да пуснем.
     private struct PlayChoice: Identifiable {
@@ -45,7 +46,7 @@ struct MusicView: View {
                 } else {
                     switch section {
                     case 0:
-                        songList(filteredSongs, searchable: true)
+                        songList(filteredSongs, searchable: true, withNoteOnly: true)
                     case 1:
                         songList(filteredPanevritmia, searchable: false)
                     default:
@@ -58,6 +59,9 @@ struct MusicView: View {
         .searchable(text: $searchText,
                     prompt: "Търсене на песен")
         .task { await load() }
+        .task(id: env.extra != nil) {
+            noteOnly = env.extra?.notesOnlyItems() ?? []
+        }
         .alert("Нов плейлист", isPresented: $showNewPlaylist) {
             TextField("Име", text: $newPlaylistName)
             Button("Отказ", role: .cancel) { newPlaylistName = "" }
@@ -104,7 +108,7 @@ struct MusicView: View {
         return list.filter { $0.title.localizedCaseInsensitiveContains(q) }
     }
 
-    private func songList(_ list: [Song], searchable: Bool) -> some View {
+    private func songList(_ list: [Song], searchable: Bool, withNoteOnly: Bool = false) -> some View {
         List {
             ForEach(Array(list.enumerated()), id: \.element.id) { index, song in
                 SongRow(
@@ -116,14 +120,41 @@ struct MusicView: View {
                     onAddToPlaylist: { playlistID in add(song, to: playlistID) }
                 )
             }
+            if withNoteOnly && !filteredNoteOnly.isEmpty {
+                Section {
+                    ForEach(filteredNoteOnly) { item in
+                        NavigationLink(value: Route.extraItem(item.id)) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "music.note")
+                                    .foregroundStyle(.tint)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                    Text("ноти · без аудио")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 3)
+                        }
+                    }
+                } header: {
+                    Text("Само ноти (без аудио)")
+                }
+            }
         }
         .listStyle(.plain)
         .overlay {
-            if list.isEmpty {
+            if list.isEmpty && (!withNoteOnly || filteredNoteOnly.isEmpty) {
                 Text("Няма песни")
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var filteredNoteOnly: [ExtraStore.Item] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return noteOnly }
+        return noteOnly.filter { $0.title.localizedCaseInsensitiveContains(q) }
     }
 
     private var playlistsList: some View {
@@ -220,6 +251,7 @@ struct SongRow: View {
 
     @EnvironmentObject private var env: AppEnvironment
     @EnvironmentObject private var downloads: MusicDownloadManager
+    @EnvironmentObject private var user: UserStore
 
     private var trailingIcon: String {
         if isPlaying { return "speaker.wave.2.fill" }
@@ -264,6 +296,13 @@ struct SongRow: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            Button {
+                user.toggleFavorite(kind: UserStore.Kind.song, ref: "\(song.id)", title: song.title,
+                                    subtitle: song.isPanevritmia ? "Паневритмия" : "Песен")
+            } label: {
+                Label(user.isFavorite(kind: UserStore.Kind.song, ref: "\(song.id)") ? "Премахни от любими" : "В любими",
+                      systemImage: user.isFavorite(kind: UserStore.Kind.song, ref: "\(song.id)") ? "heart.slash" : "heart")
+            }
             if song.hasVocal {
                 Button {
                     onPlayAs(.vocal)

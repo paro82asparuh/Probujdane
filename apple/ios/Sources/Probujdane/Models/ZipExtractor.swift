@@ -9,6 +9,7 @@ enum ZipError: LocalizedError {
     case badEntry(String)
     case inflateFailed(String)
     case ioFailed(String)
+    case tooLarge(String)
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +18,7 @@ enum ZipError: LocalizedError {
         case .badEntry(let m): return "Повреден запис в архива: \(m)"
         case .inflateFailed(let m): return "Грешка при разкомпресиране: \(m)"
         case .ioFailed(let m): return "Грешка при запис: \(m)"
+        case .tooLarge(let m): return "Архивът е отказан (защита срещу zip-bomb): \(m)"
         }
     }
 }
@@ -107,6 +109,22 @@ final class ZipExtractor {
             p = nameStart + nameLen + extraLen + commentLen
         }
         guard !entries.isEmpty else { throw ZipError.badEntry("празна central directory") }
+
+        // Защита срещу zip-bomb: лимити за брой записи, общ размер и коефициент на компресия.
+        let maxEntries = 8_000
+        let maxTotalUncompressed: UInt64 = 2_500_000_000   // 2.5 GB
+        let maxCompressionRatio: UInt64 = 50
+        guard entries.count <= maxEntries else {
+            throw ZipError.tooLarge("твърде много записи (\(entries.count))")
+        }
+        let uncompressedSum = entries.reduce(UInt64(0)) { $0 + $1.uncompressedSize }
+        guard uncompressedSum <= maxTotalUncompressed else {
+            throw ZipError.tooLarge("твърде голям обем (\(uncompressedSum / 1_000_000) MB)")
+        }
+        let compressedSum = entries.reduce(UInt64(0)) { $0 + $1.compressedSize }
+        if compressedSum > 0, uncompressedSum / max(1, compressedSum) > maxCompressionRatio {
+            throw ZipError.tooLarge("подозрителна компресия")
+        }
 
         // --- Извличане ---
         var doneFiles = 0

@@ -8,11 +8,17 @@ final class PlaylistStore: ObservableObject {
     @Published private(set) var playlists: [Playlist] = []
 
     private var db: SQLiteDB?
+    private let directory: URL
 
     static let panevritmiaPlaylistID = 1
     static let panevritmiaInstrumentalPlaylistID = 2
 
     init(directory: URL) {
+        self.directory = directory
+        open()
+    }
+
+    private func open() {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("playlists_sqlite.db")
         do {
@@ -24,6 +30,27 @@ final class PlaylistStore: ObservableObject {
         } catch {
             db = nil
         }
+    }
+
+    /// Замества плейлистите с данни от резервно копие и я пре-отваря.
+    func replaceDatabase(with data: Data) {
+        db?.close()
+        db = nil
+        let url = directory.appendingPathComponent("playlists_sqlite.db")
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(atPath: url.path + suffix)
+        }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: url, options: .atomic)
+        open()
+    }
+
+    /// Пре-отворява базата (напр. след изтриване на данните в Настройки).
+    func reopen() {
+        db?.close()
+        db = nil
+        playlists = []
+        open()
     }
 
     private func createSchemaIfNeeded() {

@@ -35,7 +35,7 @@ struct HomeView: View {
                     .buttonStyle(.plain)
 
                     NavigationLink(value: Route.bookMenu) {
-                        HomeTile(title: "Книги", subtitle: "Науката и Завета", icon: "books.vertical.fill")
+                        HomeTile(title: "Книги", subtitle: "Книги, библиотека, архиви", icon: "books.vertical.fill")
                     }
                     .buttonStyle(.plain)
 
@@ -46,6 +46,16 @@ struct HomeView: View {
 
                     NavigationLink(value: Route.simpleReader(.formuli)) {
                         HomeTile(title: "Формули", subtitle: "Духовни формули", icon: "sparkles")
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink(value: Route.favorites) {
+                        HomeTile(title: "Любими", subtitle: "Беседи, песни, книги", icon: "heart.fill")
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink(value: Route.notesList) {
+                        HomeTile(title: "Бележки", subtitle: "Твоите записки", icon: "note.text")
                     }
                     .buttonStyle(.plain)
 
