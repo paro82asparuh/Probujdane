@@ -100,7 +100,7 @@ while IFS="$(printf '\t')" read -r name size sha url targets; do
     if [ "$need_download" = "1" ]; then
         echo "→ Свалям $name ($((size / 1024 / 1024)) MB) от GitHub Releases…"
         # -C - продължава прекъснато сваляне; .part се мести само след успех
-        curl -fL --retry 3 --retry-delay 3 -C - -o "$file.part" "$url"
+        curl -sS -fL --retry 3 --retry-delay 3 -C - -o "$file.part" "$url"
         actual="$(sha256_of "$file.part")"
         if [ "$actual" != "$sha" ]; then
             rm -f "$file.part"
