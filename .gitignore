@@ -23,3 +23,7 @@ replay_pid*.log
 .data-cache/
 apple/*/Sources/Probujdane/Resources/*.zip
 android-kotlin/app/src/main/assets/*.zip
+
+# Ключ за подпис на release APK (не се качва в git)
+keystore.properties
+*.jks

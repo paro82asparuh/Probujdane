@@ -105,3 +105,17 @@ cd android-kotlin
 1 GB). Свалят се от GitHub Release `data-2026-12-31.2` с `scripts/fetch-data.sh` от
 корена на репото (вж. `data/manifest.json`); при билд задачата `checkDataAssets`
 проверява, че са налице.
+
+## Release билд
+
+`./gradlew :app:assembleRelease` — APK-то се подписва с ключ, описан в
+`android-kotlin/keystore.properties` (не е в git):
+
+```properties
+storeFile=/път/до/probujdane-release.jks
+storePassword=…
+keyAlias=probujdane
+keyPassword=…
+```
+
+Ако файлът липсва, Gradle прави неподписан release APK (`app-release-unsigned.apk`).
