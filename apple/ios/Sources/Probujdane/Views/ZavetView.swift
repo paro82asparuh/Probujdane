@@ -76,24 +76,64 @@ struct ZavetReaderView: View {
 
     @State private var lines: [ZavetLine] = []
     @State private var loading = true
+    @State private var chromeVisible = true
+
+    /// Едно докосване по текста: скрива/показва контролите.
+    private func toggleChrome() {
+        withAnimation(.easeOut(duration: 0.18)) { chromeVisible.toggle() }
+    }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                if loading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
-                } else {
-                    ForEach(section) { line in
-                        ZavetLineRow(line: line)
+        Group {
+        if settings.readingMode == .book {
+            bookContent
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if loading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 40)
+                    } else {
+                        ForEach(section) { line in
+                            ZavetLineRow(line: line)
+                                .onTapGesture { toggleChrome() }
+                        }
                     }
                 }
+                .readerScrollMarker(space: "zavetScroll")
             }
         }
+        }
+        .coordinateSpace(name: "zavetScroll")
+        .readerScrollTracking(visible: $chromeVisible)
+        .readerChrome(visible: chromeVisible)
         .navigationTitle(section.first.map { $0.center.replacingOccurrences(of: "\n", with: " ") } ?? "Завета")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+    }
+
+    private var bookContent: some View {
+        BookPagedView(paras: bookParas, onTap: { toggleChrome() })
+            .navigationTitle(section.first.map { $0.center.replacingOccurrences(of: "\n", with: " ") } ?? "Завета")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var bookParas: [BookPara] {
+        var out: [BookPara] = []
+        var i = 0
+        for line in section {
+            let text = line.center.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty {
+                if line.level <= 1 { out.append(BookPara(id: i, text: " ", kind: .body)); i += 1 }
+                continue
+            }
+            let colors = ZavetColor.resolve(line.colorName)
+            let kind: BookKind = line.level <= 1 ? .heading : (line.centerBold ? .body : .body)
+            out.append(BookPara(id: i, text: text, kind: kind, serif: true,
+                                hexForeground: colors.foreground, bold: line.centerBold)); i += 1
+        }
+        return out
     }
 
     private var section: [ZavetLine] {

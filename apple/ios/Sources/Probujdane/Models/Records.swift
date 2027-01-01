@@ -21,9 +21,9 @@ enum BesediType: Int, CaseIterable, Identifiable, Hashable, Codable {
 
     var title: String {
         switch self {
-        case .nedelni: return "Неделни Беседи"
+        case .nedelni: return "Неделни Беседи (Сила и Живот)"
         case .ook: return "Общ окултен клас"
-        case .mok: return "Младежки окултен клас"
+        case .mok: return "Младежки окултен клас (Специален Окултен Клас)"
         case .utrinni: return "Утринни Слова"
         case .syborni: return "Съборни Беседи"
         case .mladejkiSyborni: return "Младежки събори"
@@ -59,6 +59,21 @@ enum BesediType: Int, CaseIterable, Identifiable, Hashable, Codable {
     /// Първите пет типа са в главното меню на „Беседи“, останалите — в „Други беседи“.
     static var mainMenu: [BesediType] { [.nedelni, .ook, .mok, .utrinni, .syborni] }
     static var otherMenu: [BesediType] { [.mladejkiSyborni, .rilski, .poslednotoSlovo, .predSestrite, .predRykovoditelite, .izvynredni, .klasNaDobrodetelite] }
+}
+
+/// Тематична поредица (цикъл) беседи — напр. „Великата майка“ (1917).
+struct BesediCycle: Identifiable, Hashable {
+    let title: String
+    let detail: String
+    let ids: [Int]
+
+    var id: String { title }
+
+    static let all: [BesediCycle] = [
+        BesediCycle(title: "Великата майка",
+                    detail: "7 беседи · 1917 · пред сестрите",
+                    ids: [151, 153, 156, 159, 161, 167, 172])
+    ]
 }
 
 struct BesedaSummary: Identifiable, Hashable {
@@ -99,6 +114,8 @@ struct BesedaDetail {
     let day: Int
     let month: Int
     let year: Int
+    /// Поредица/цикъл (Type_1..Type_4 в базата, напр. „Неделни беседи“).
+    let series: String
     let blocks: [BesedaBlock]
 
     var dateText: String { "\(day) \(BesedaSummary.monthNames[max(0, min(11, month - 1))]) \(year)" }

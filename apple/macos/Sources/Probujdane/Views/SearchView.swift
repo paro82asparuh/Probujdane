@@ -6,7 +6,8 @@ struct SearchView: View {
 
     @State private var query = ""
     @State private var mode: BesediStore.SearchMode = .everyWord
-    @State private var source: BesediStore.SearchSource = .allBesedi
+    @State private var source: BesediStore.SearchSource = .everywhere
+    @State private var groups: [SearchGroup] = []
     @State private var hits: [SearchHit] = []
     @State private var searching = false
     @State private var didSearch = false
@@ -107,7 +108,9 @@ struct SearchView: View {
     }
 
     private var availableSources: [BesediStore.SearchSource] {
-        [.allBesedi, .molitvi, .formuli, .music]
+        var result: [BesediStore.SearchSource] = [.everywhere, .allBesedi, .molitvi, .formuli, .music]
+        if env.extra != nil { result.append(.extra) }
+        return result
     }
 
     @ViewBuilder
@@ -125,8 +128,18 @@ struct SearchView: View {
             ContentUnavailableView.search(text: query)
         } else {
             List {
-                ForEach(hits) { hit in
-                    row(for: hit)
+                if source == .everywhere {
+                    ForEach(groups) { g in
+                        Section(g.title) {
+                            ForEach(g.hits) { hit in
+                                row(for: hit, source: g.source)
+                            }
+                        }
+                    }
+                } else {
+                    ForEach(hits) { hit in
+                        row(for: hit, source: source)
+                    }
                 }
             }
             .listStyle(.plain)
@@ -134,8 +147,10 @@ struct SearchView: View {
     }
 
     @ViewBuilder
-    private func row(for hit: SearchHit) -> some View {
+    private func row(for hit: SearchHit, source: BesediStore.SearchSource) -> some View {
         switch source {
+        case .everywhere:
+            BesediHitRow(hit: hit)
         case .allBesedi:
             if let summary = summary(from: hit) {
                 NavigationLink(value: Route.beseda(summary, query.trimmingCharacters(in: .whitespacesAndNewlines))) {
@@ -152,6 +167,11 @@ struct SearchView: View {
             }
         case .music:
             MusicHitRow(hit: hit)
+        case .extra:
+            let id = Int(hit.string("ID")) ?? 0
+            NavigationLink(value: Route.extraItem(id)) {
+                SimpleHitRow(hit: hit)
+            }
         case .beseda:
             BesediHitRow(hit: hit)
         }
@@ -175,20 +195,48 @@ struct SearchView: View {
         let m = mode
         let s = source
         searching = true
+        // Вземаме store-овете на MainActor и ги подаваме на фоновия task (без достъп до
+        // @MainActor свойства на AppEnvironment отвътре в detached closure).
         let env = self.env
-        let result = await Task.detached(priority: .userInitiated) { () -> [SearchHit] in
-            switch s {
-            case .allBesedi, .beseda:
-                return env.besedi?.search(query: q, mode: m) ?? []
-            case .molitvi:
-                return env.books?.searchMolitvi(query: q, mode: m) ?? []
-            case .formuli:
-                return env.books?.searchFormuli(query: q, mode: m) ?? []
-            case .music:
-                return env.music?.search(query: q, mode: m) ?? []
+        let besediStore = env.besedi
+        let booksStore = env.books
+        let musicStore = env.music
+        let extraStore = env.extra
+        let hasExtra = extraStore != nil
+        let result = await Task.detached(priority: .userInitiated) { () -> (all: [SearchHit], groups: [SearchGroup]) in
+            func one(_ src: BesediStore.SearchSource) -> [SearchHit] {
+                switch src {
+                case .allBesedi, .beseda:
+                    return besediStore?.search(query: q, mode: m) ?? []
+                case .molitvi:
+                    return booksStore?.searchMolitvi(query: q, mode: m) ?? []
+                case .formuli:
+                    return booksStore?.searchFormuli(query: q, mode: m) ?? []
+                case .music:
+                    return musicStore?.search(query: q, mode: m) ?? []
+                case .extra:
+                    return extraStore?.searchHits(query: q, mode: m) ?? []
+                case .everywhere:
+                    return []
+                }
             }
+            if s == .everywhere {
+                var srcs: [BesediStore.SearchSource] = [.allBesedi, .molitvi, .formuli, .music]
+                if hasExtra { srcs.append(.extra) }
+                var gs: [SearchGroup] = []
+                var all: [SearchHit] = []
+                for src in srcs {
+                    let r = one(src)
+                    if !r.isEmpty { gs.append(SearchGroup(source: src, hits: r)) }
+                    all.append(contentsOf: r)
+                }
+                return (all, gs)
+            }
+            let r = one(s)
+            return (r, [SearchGroup(source: s, hits: r)])
         }.value
-        hits = result
+        hits = result.all
+        groups = result.groups
         searching = false
         didSearch = true
     }
@@ -310,5 +358,23 @@ struct MusicHitRow: View {
         guard let id = Int(hit.string("ID")), let song = env.music?.song(id: id) else { return }
         env.player.play(song: song)
         showPlayer = true
+    }
+}
+
+
+/// Група резултати от един източник (за режима „Навсякъде“).
+struct SearchGroup: Identifiable {
+    let source: BesediStore.SearchSource
+    let hits: [SearchHit]
+    var id: String { source.rawValue }
+    var title: String {
+        switch source {
+        case .allBesedi: return "Беседи (\(hits.count))"
+        case .molitvi: return "Молитви (\(hits.count))"
+        case .formuli: return "Формули (\(hits.count))"
+        case .music: return "Музика (\(hits.count))"
+        case .extra: return "Книги и архиви (\(hits.count))"
+        default: return source.title
+        }
     }
 }

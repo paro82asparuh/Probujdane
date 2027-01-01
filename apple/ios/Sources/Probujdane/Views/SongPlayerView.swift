@@ -7,6 +7,10 @@ struct SongPlayerView: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.dismiss) private var dismiss
 
+    @State private var notesPath: String?
+    @State private var showNotes = false
+    @State private var noteTarget: NoteTarget?
+
     var body: some View {
         VStack(spacing: 0) {
             topBar
@@ -18,14 +22,51 @@ struct SongPlayerView: View {
                 } else {
                     controls(song)
                 }
+                if let err = player.loadError {
+                    Text(err)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 8)
+                }
+                if notesPath != nil {
+                    Picker("Съдържание", selection: $showNotes) {
+                        Text("Текст").tag(false)
+                        Text("Ноти").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(maxWidth: 240)
+                    .padding(.bottom, 8)
+                }
                 Divider()
-                lyrics(song)
+                if showNotes, let notesPath {
+                    notesView(notesPath)
+                } else {
+                    lyrics(song)
+                }
             } else {
                 ContentUnavailableView("Няма пусната песен", systemImage: "music.note",
                                        description: Text("Изберете песен от списъка."))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(item: $noteTarget) { NoteEditorView(target: $0) }
+        .task(id: [player.currentSong?.id ?? -1, env.extra == nil ? 0 : 1]) {
+            notesPath = env.extra?.notesMediaPath(forSongID: player.currentSong?.id ?? -1)
+            showNotes = false
+        }
+    }
+
+    // MARK: - Ноти
+
+    @ViewBuilder
+    private func notesView(_ relativePath: String) -> some View {
+        NotesPDFPanel(url: env.data.extraMediaURL(path: relativePath))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 6)
+            .padding(.bottom, 6)
     }
 
     // MARK: - Горна лента
@@ -50,8 +91,20 @@ struct SongPlayerView: View {
                 .foregroundStyle(.secondary)
             Spacer()
 
-            // Балансиране на хоризонталното центриране.
-            Color.clear.frame(width: 36, height: 36)
+            // Любими + бележка за текущата песен.
+            if let song = player.currentSong {
+                HStack(spacing: 12) {
+                    FavoriteButton(kind: UserStore.Kind.song, ref: "\(song.id)", title: song.title,
+                                   subtitle: song.isPanevritmia ? "Паневритмия" : "Песен")
+                        .font(.title3)
+                    NoteButton(target: NoteTarget(kind: UserStore.Kind.song, ref: "\(song.id)", title: song.title),
+                               activeTarget: $noteTarget)
+                        .font(.title3)
+                }
+                .frame(width: 84, alignment: .trailing)
+            } else {
+                Color.clear.frame(width: 36, height: 36)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)

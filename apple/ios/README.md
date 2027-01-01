@@ -5,7 +5,7 @@
 беседи на Учителя, паневритмия и песни, молитви, формули, „Науката и възпитанието“,
 „Завета на цветните лъчи на светлината“, FTS търсене с маркирани попадения.
 
-Оригиналният Android код: `paro82asparuh/Probujdane` (комит `a0b2f8f`).
+Оригиналният Android код: `/tmp/Probujdane` (git `paro82asparuh/Probujdane`, комит `a0b2f8f`).
 
 ## Състояние
 
@@ -16,6 +16,7 @@
   `NaukaView`, `ZavetView`, `SimpleReaderView`, `SimpleItemView`, `SettingsView`,
   `NotificationPlaceholderView`
 - ✅ Скриптове: `Scripts/generate.sh`, `Scripts/build-simulator.sh`
+- ✅ **Версия 1.12 (build 16)**: ЦЯЛАТА база е вградена в бънда — `besedi_sqlite.zip` (~1.06 GB) с 6-те бази, картините и **всички песни/паневритмия**; при първи старт се разопакова автоматично офлайн.
 - ✅ **Компилира се и стартира** на iPhone 17 Pro симулатор (iOS 26.3, Xcode 26.3, 21.12.2026): `BUILD SUCCEEDED`, главният екран и данните се зареждат.
 - ✅ **Сваляне и разопаковане от приложението**: тествано на симулатора — 422 MB от Dropbox за ~25 s, 2794 файла / 665 MB; `ZipExtractor` дава идентичен резултат с `unzip` (`diff -rq`).
 - ✅ **Визуален преглед** на всички екрани — вж. `docs/screenshots/`.
@@ -54,13 +55,13 @@
 ## Билд (на Mac с Xcode)
 
 ```bash
-brew install xcodegen          # тествано с 2.49.1
-cd apple/ios                     # от корена на клонирания репозиторий
+brew install xcodegen          # вече е инсталиран на MacBook (2.49.1)
+cd ~/Documents/Code/Probujdane-iOSPort
 ./Scripts/generate.sh          # → Probujdane.xcodeproj
 ./Scripts/build-simulator.sh   # билд за симулатор, без подпис
 ```
 
-Скриптът ползва `SIMULATOR_NAME` (по подразбиране „iPhone 15“); при тестването са налични
+Скриптът ползва `SIMULATOR_NAME` (по подразбиране „iPhone 15“); на MacBook има
 симулатори iPhone 17 / 17 Pro / 16e и т.н. от iOS 26.3, така че:
 `SIMULATOR_NAME="iPhone 17 Pro" ./Scripts/build-simulator.sh`.
 
@@ -68,18 +69,14 @@ cd apple/ios                     # от корена на клонирания �
 
 ### На iPhone (реално устройство)
 
-`project.yml` не задава личен Development Team. След генериране на проекта
-изберете своя Team в Xcode (Signing & Capabilities). При билд от командния ред
-може да подадете `DEVELOPMENT_TEAM` като локална настройка; не записвайте
-личния Team ID или файлове за подписване в Git.
+`project.yml` вече е с `DEVELOPMENT_TEAM: 885U25PFXX` (Personal Team на MacBook-а).
 Устройството трябва да е с включен **Developer Mode** (Settings → Privacy & Security →
 Developer Mode → On, рестарт) и да е отключено при първия билд. След това:
 
 ```bash
-TEAM_ID="YOUR_TEAM_ID"                # заменете локално със своя Apple Team ID
 xcrun devicectl list devices           # виж UDID-а
 xcodebuild -project Probujdane.xcodeproj -scheme Probujdane -configuration Debug \
-  -destination "id=<UDID>" -allowProvisioningUpdates -derivedDataPath build DEVELOPMENT_TEAM="$TEAM_ID" build
+  -destination "id=<UDID>" -allowProvisioningUpdates -derivedDataPath build build
 xcrun devicectl device install app --device <coredevice-id> build/Build/Products/Debug-iphoneos/Probujdane.app
 ```
 
@@ -89,8 +86,8 @@ xcrun devicectl device install app --device <coredevice-id> build/Build/Products
 ## Ключови решения
 
 - **iOS 17.0**, SwiftUI, без SPM зависимости (само системни frameworks).
-- **Bundle id (iOS)**: `com.grigorov.asparuh.probujdane.ios` (различен от Android пакета `com.grigorov.iv.asparuh.probujdane`; ключовете в `UserDefaults` остават `com.grigorov.asparuh.probujdane.*`).
-- **Същите ключове** в `UserDefaults`: `com.grigorov.asparuh.probujdane.textsize` (стойности
+- **Bundle id (iOS)**: `bg.uzunov.probujdane.ios` (нов, под името на Георги Узунов; Android пакетът на първоначалния автор е `com.grigorov.iv.asparuh.probujdane` и не се пипа). `UserDefaults` ключовете са `bg.uzunov.probujdane.*` (миграция от старите `com.grigorov...` в `AppSettings.init`).
+- **Ключове** в `UserDefaults`: `bg.uzunov.probujdane.textsize` (стойности
   `"8"…"30"`, стъпка 2, по подразбиране 14).
 - **Папки с музика**: `Pesni/` и `Panevritmia/` под `Application Support/Probujdane/`.
 - **Имена на картини**: `img_probuj_` + име от `ImageN` с екраниране (`-`→`_dash_`,
@@ -110,7 +107,7 @@ xcrun devicectl device install app --device <coredevice-id> build/Build/Products
 
 ## Дебъг QA кукички (само Debug)
 
-`SIMCTL_CHILD_PD_QA_ROUTE=<маршрут> xcrun simctl launch <device> com.grigorov.asparuh.probujdane.ios`
+`SIMCTL_CHILD_PD_QA_ROUTE=<маршрут> xcrun simctl launch <device> bg.uzunov.probujdane.ios`
 отваря директно екран: `besediMenu`, `besediList`, `beseda`, `bookMenu`, `nauka`,
 `naukaReader`, `zavet`, `zavetReader`, `molitvi`, `formuli`, `notifications`,
 `search:Бог`, `music`, `settings`, `download` (стартира свалянето на данните).

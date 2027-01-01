@@ -4,6 +4,8 @@ import MediaPlayer
 import Combine
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 /// Плейър за музиката: локални mp3 файлове от Application Support/Probujdane/{Pesni,Panevritmia}.
@@ -26,11 +28,14 @@ final class AudioPlayer: NSObject, ObservableObject {
     private var dataDirectory: URL
     private var downloader: FileDownloader?
     private var loadTask: Task<Void, Never>?
+    private var cancellables = Set<AnyCancellable>()
+    private var wasPlayingBeforeInterruption = false
 
     init(dataDirectory: URL) {
         self.dataDirectory = dataDirectory
         super.init()
         configureSession()
+        configureInterruptions()
         configureRemoteCommands()
     }
 
@@ -46,6 +51,60 @@ final class AudioPlayer: NSObject, ObservableObject {
     private func activateSession() {
         #if os(iOS)
         try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+    }
+
+    // MARK: - Прекъсвания (обаждане, слушалки)
+
+    private func configureInterruptions() {
+        #if os(iOS)
+        NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
+            .sink { [weak self] note in
+                Task { @MainActor in self?.handleInterruption(note) }
+            }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+            .sink { [weak self] note in
+                Task { @MainActor in self?.handleRouteChange(note) }
+            }
+            .store(in: &cancellables)
+        #endif
+    }
+
+    private func handleInterruption(_ note: Notification) {
+        #if os(iOS)
+        guard let info = note.userInfo,
+              let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        switch type {
+        case .began:
+            wasPlayingBeforeInterruption = isPlaying
+            if isPlaying {
+                player?.pause()
+                isPlaying = false
+                updateNowPlaying()
+            }
+        case .ended:
+            let optionsRaw = (info[AVAudioSessionInterruptionOptionKey] as? UInt) ?? 0
+            let options = AVAudioSession.InterruptionOptions(rawValue: optionsRaw)
+            if options.contains(.shouldResume), wasPlayingBeforeInterruption {
+                resume()
+            }
+            wasPlayingBeforeInterruption = false
+        @unknown default:
+            break
+        }
+        #endif
+    }
+
+    private func handleRouteChange(_ note: Notification) {
+        #if os(iOS)
+        guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+        // Изключени слушалки — пауза (като системния плейър).
+        if reason == .oldDeviceUnavailable, isPlaying {
+            pause()
+        }
         #endif
     }
 
@@ -324,6 +383,15 @@ final class AudioPlayer: NSObject, ObservableObject {
         ]
         info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = queueIndex
         info[MPNowPlayingInfoPropertyPlaybackQueueCount] = queue.count
+        #if os(iOS)
+        if let image = UIImage(named: "BeinsaDouno") {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        }
+        #else
+        if let image = NSImage(named: "BeinsaDouno") {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        }
+        #endif
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
@@ -344,6 +412,7 @@ extension AudioPlayer: @preconcurrency AVAudioPlayerDelegate {
             } else {
                 self.isPlaying = false
                 self.currentTime = 0
+                self.player?.currentTime = 0
                 self.updateNowPlaying()
             }
         }

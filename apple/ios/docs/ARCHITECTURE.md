@@ -19,7 +19,7 @@
 ## Структура
 
 ```
-apple/ios/
+Probujdane-iOSPort/
 ├── project.yml                  # XcodeGen: app target "Probujdane" (iOS 17+)
 ├── Scripts/
 │   ├── generate.sh              # xcodegen generate

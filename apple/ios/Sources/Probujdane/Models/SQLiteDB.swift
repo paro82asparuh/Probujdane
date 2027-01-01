@@ -190,4 +190,11 @@ struct SQLiteRow {
         guard let i = columns[column] else { return 0 }
         return int(at: i)
     }
+
+    func optionalDouble(_ column: String) -> Double? {
+        guard let i = columns[column], i >= 0, i < values.count else { return nil }
+        if let d = values[i] as? Double { return d }
+        if let n = values[i] as? Int { return Double(n) }
+        return nil
+    }
 }

@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Probujdane.Linux.MainWindow"
+        Title="Пробуждане"
+        Width="1100" Height="780"
+        MinWidth="720" MinHeight="480">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#20232A" Padding="12,8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="BackButton" Content="‹ Назад" IsVisible="False" Click="OnBackClick" />
+                <TextBlock x:Name="TitleText" Text="Пробуждане" FontSize="18" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <ContentControl x:Name="ContentHost" />
+    </DockPanel>
+</Window>
