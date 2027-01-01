@@ -53,12 +53,37 @@ cd linux && dotnet build Probujdane.sln -c Release
 
 ## Данни (не са в git)
 
-Големите архиви се вграждат при билд и не се пазят в хранилището:
+Големите архиви с данни се вграждат при билд и **не се пазят в git** (над 1 GB):
 
-- `apple/*/Sources/Probujdane/Resources/besedi_sqlite.zip` (~1 GB: 6 бази, картини, песни)
-- `apple/*/Sources/Probujdane/Resources/beinsabg_extra.zip` (~280 MB: допълнителни колекции)
-- `android-kotlin/app/src/main/assets/*.zip` (същите архиви)
-- `linux/` и `windows/` четат разопакованите файлове от потребителската папка
+- `besedi_sqlite.zip` (1.06 GB) — 6 SQLite бази (беседи, музика, молитви, формули,
+  Науката, Завета), картини и песни/паневритмия
+- `beinsabg_extra.zip` (290 MB) — допълнителни колекции (Библията със съдържание,
+  Свещени думи, ноти, стар правопис, аудио връзки за беседите)
+
+Качени са като асети на GitHub Release **`data-2026-12-31.2`**:
+<https://github.com/paro82asparuh/Probujdane/releases/tag/data-2026-12-31.2>
+
+Списъкът (име, размер, sha256, адрес, къде се поставят) е в
+[`data/manifest.json`](data/manifest.json).
+
+Сваляне с една команда от корена на репото (изисква `curl` и `python3`):
+
+```bash
+./scripts/fetch-data.sh            # липсващите архиви → apple/*/Resources, android-kotlin/assets
+./scripts/fetch-data.sh --force    # сваля наново
+./scripts/fetch-data.sh --to DIR   # слага копие и в DIR
+```
+
+Windows: `.\scripts\fetch-data.ps1` (същите опции: `-Force`, `-To`, `-Only`).
+
+Скриптовете проверяват **sha256** на всеки файл и продължават прекъснато сваляне.
+`apple/*/Scripts/generate.sh` и Gradle (`checkDataAssets`) викат/проверяват данните
+автоматично, така че `./Scripts/generate.sh` и `./gradlew assembleDebug` работят и на
+чисто клониране.
+
+За Linux/Windows данните се разопаковат при първо стартиране в потребителската папка
+(`~/.local/share/Probujdane/data`, `%LOCALAPPDATA%\Probujdane\data`) — виж
+[`linux/README.md`](linux/README.md) и [`windows/README.md`](windows/README.md).
 
 ## Лиценз и авторство
 

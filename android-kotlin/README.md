@@ -98,3 +98,10 @@ cd android-kotlin
 ## Състояние
 
 Вж. [PROGRESS.md](PROGRESS.md) — какво е портнато от iOS/macOS и какво остава.
+
+## Данни (не са в git)
+
+`app/src/main/assets/besedi_sqlite.zip` и `beinsabg_extra.zip` не се пазят в git (над
+1 GB). Свалят се от GitHub Release `data-2026-12-31.2` с `scripts/fetch-data.sh` от
+корена на репото (вж. `data/manifest.json`); при билд задачата `checkDataAssets`
+проверява, че са налице.

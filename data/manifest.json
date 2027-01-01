@@ -1,0 +1,31 @@
+{
+  "version": "2026-12-31.2",
+  "release": "data-2026-12-31.2",
+  "notes": "Големите архиви с данни не се пазят в git (над 1 GB). Качени са като асети на GitHub Release. Свалят се с scripts/fetch-data.sh (или scripts/fetch-data.ps1 за Windows).",
+  "files": [
+    {
+      "name": "besedi_sqlite.zip",
+      "size": 1064617253,
+      "sha256": "6e2e48c7a13d2b7fcee7729dc38113527c65fa1f263ea750c482e17074198215",
+      "url": "https://github.com/paro82asparuh/Probujdane/releases/download/data-2026-12-31.2/besedi_sqlite.zip",
+      "targets": [
+        "apple/ios/Sources/Probujdane/Resources",
+        "apple/macos/Sources/Probujdane/Resources",
+        "android-kotlin/app/src/main/assets"
+      ],
+      "description": "6 SQLite бази (беседи, музика, молитви, формули, Науката, Завета), картини и песни/паневритмия."
+    },
+    {
+      "name": "beinsabg_extra.zip",
+      "size": 289853884,
+      "sha256": "fcd9ef20b3f3e672e9045ea4b90b048f0529da4c811591935daa430f3b21eb75",
+      "url": "https://github.com/paro82asparuh/Probujdane/releases/download/data-2026-12-31.2/beinsabg_extra.zip",
+      "targets": [
+        "apple/ios/Sources/Probujdane/Resources",
+        "apple/macos/Sources/Probujdane/Resources",
+        "android-kotlin/app/src/main/assets"
+      ],
+      "description": "Допълнителни колекции: Библията със съдържание, Свещени думи, ноти, стар правопис, аудио връзки за беседите (EXTRA_VERSION 2026-12-31.2)."
+    }
+  ]
+}

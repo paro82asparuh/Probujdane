@@ -158,7 +158,9 @@ git diff --stat master...dev/multiplatform-1.26
 - **Linux**: `cd linux && dotnet build Probujdane.sln -c Release`.
 - **Windows**: същият код, `windows/README.md`.
 
-Архивите с данни (≈1.3 GB) не са в git — вж. `README.md`.
+Архивите с данни (≈1.3 GB) не са в git: качени са като асети на GitHub Release
+`data-2026-12-31.2`, а `scripts/fetch-data.sh` (и `scripts/fetch-data.ps1`) ги сваля и
+проверява по sha256 спрямо `data/manifest.json` — вж. `README.md`, раздел „Данни“.
 
 ---
 

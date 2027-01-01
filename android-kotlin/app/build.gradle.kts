@@ -98,3 +98,23 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
+
+// Големите архиви с данни не са в git (вж. data/manifest.json) — свалят се с
+// `scripts/fetch-data.sh` от корена на репото. Тук само проверяваме дали са налице.
+tasks.register("checkDataAssets") {
+    doLast {
+        val assetsDir = file("src/main/assets")
+        val missing = listOf("besedi_sqlite.zip", "beinsabg_extra.zip")
+            .filterNot { File(assetsDir, it).isFile }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "Липсват архиви с данни в src/main/assets: ${missing.joinToString(", ")}. " +
+                    "Пусни от корена на репото: scripts/fetch-data.sh"
+            )
+        }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn("checkDataAssets")
+}
