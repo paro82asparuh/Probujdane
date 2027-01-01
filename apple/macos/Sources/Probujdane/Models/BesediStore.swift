@@ -24,20 +24,24 @@ final class BesediStore {
     }
 
     enum SearchSource: String, CaseIterable, Identifiable, Hashable {
+        case everywhere
         case allBesedi
         case beseda
         case molitvi
         case formuli
         case music
+        case extra
 
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .everywhere: return "Навсякъде"
             case .allBesedi: return "Всички беседи"
             case .beseda: return "Една беседа"
             case .molitvi: return "Молитви"
             case .formuli: return "Формули"
             case .music: return "Музика"
+            case .extra: return "Книги и архиви"
             }
         }
     }
@@ -134,29 +138,65 @@ final class BesediStore {
             name: row.string("Name"),
             location: row.string("Location"),
             day: day, month: month, year: year,
+            series: Self.series(row),
             blocks: blocks
         )
     }
 
-    /// Файлово име на картинка от колона `ImageN`.
-    static func pictureFileName(from original: String) -> String {
+    /// Поредицата на беседата: първата непразна от `Type_1..Type_4`.
+    private static func series(_ row: SQLiteRow) -> String {
+        for col in ["Type_1", "Type_2", "Type_3", "Type_4"] {
+            let v = row.string(col).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !v.isEmpty { return v }
+        }
+        return ""
+    }
+
+    /// Кандидати за файлово име на картинка от колона `ImageN`.
+    ///
+    /// В базата имената са с оригиналния си вид (главни букви, URL escaping като
+    /// `%20`/`%2C`), а архивът `besedi_pictures/` ги съдържа с малки букви, а
+    /// разширението понякога е `.JPG`, понякога `.jpg`. iOS файловата система е
+    /// case-sensitive (затова на iOS картинките липсваха), затова връщаме всички
+    /// варианти и избираме първия съществуващ файл.
+    static func pictureFileNames(from original: String) -> [String] {
         let trimmed = original.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count > 4 else { return trimmed }
-        let main = String(trimmed.dropLast(4))
+        guard trimmed.count > 4 else { return trimmed.isEmpty ? [] : [trimmed] }
+        let main = String(trimmed.dropLast(4)).lowercased()
         let ext = String(trimmed.suffix(3))
         var m = main
+        m = m.replacingOccurrences(of: "%20", with: "_s0p_")
+        m = m.replacingOccurrences(of: "%2c", with: "_comma_")
         m = m.replacingOccurrences(of: "-", with: "_dash_")
         m = m.replacingOccurrences(of: ".", with: "_dot_")
         m = m.replacingOccurrences(of: " ", with: "_s0p_")
-        m = m.replacingOccurrences(of: "%20", with: "_s0p_")
         m = m.replacingOccurrences(of: "(", with: "_obrack_")
         m = m.replacingOccurrences(of: ")", with: "_cbrack_")
         m = m.replacingOccurrences(of: "+", with: "_plus_")
         m = m.replacingOccurrences(of: ",", with: "_comma_")
-        return "img_probuj_" + m + "." + ext
+        let base = "img_probuj_" + m
+        let lowerExt = ext.lowercased()
+        var names = [base + "." + ext]
+        if lowerExt != ext { names.append(base + "." + lowerExt) }
+        return names
+    }
+
+    /// Първият кандидат (за съвместимост).
+    static func pictureFileName(from original: String) -> String {
+        pictureFileNames(from: original).first ?? original
     }
 
     // MARK: - Търсене
+
+    /// Загражда всеки термин в кавички — иначе FTS4 се чупи от `"`, `*`, `:`, `-`, `OR`.
+    private static func quotedTerms(_ q: String) -> String {
+        q.split(whereSeparator: { $0.isWhitespace })
+            .map { term -> String in
+                let cleaned = String(term).replacingOccurrences(of: "\"", with: "")
+                return "\"\(cleaned)\""
+            }
+            .joined(separator: " ")
+    }
 
     /// Превръща заявката според режима в FTS израз (както Android `SearchMenuActivity`).
     static func ftsExpression(query: String, mode: SearchMode) -> String {
@@ -164,7 +204,7 @@ final class BesediStore {
         guard !q.isEmpty else { return "" }
         switch mode {
         case .everyWord, .wholeWord:
-            return q
+            return Self.quotedTerms(q)
         case .exactPhrase:
             let escaped = q.replacingOccurrences(of: "\"", with: "")
             return "\"\(escaped)\""

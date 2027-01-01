@@ -1,65 +1,91 @@
 # Пробуждане (Probujdane)
 
-Приложение за четене и търсене на беседите на Учителя, молитви и формули, книгите „Науката и възпитанието“ и „Завета на цветните лъчи на светлината“, както и за слушане на песни и паневритмия.
+Приложение за четене и търсене на беседите на Учителя, молитви и формули, книгите
+„Науката и възпитанието“ и „Завета на цветните лъчи на светлината“, както и за
+слушане на песни и паневритмия.
+
+> Този клон (`dev/multiplatform-1.26`) съдържа новите версии на всички платформи.
+> Какво е променено спрямо оригинала: вж. [`CHANGELOG.md`](CHANGELOG.md).
+> Оригиналното Android приложение (`android/`) е непроменено.
 
 ## Платформи
 
-| Платформа | Изходен код | Инструменти |
-| --- | --- | --- |
-| Android | [android/](android/) | Android Studio, Gradle |
-| iOS / iPadOS 17.0+ | [apple/ios/](apple/ios/) | Xcode, XcodeGen, SwiftUI |
-| macOS 14.0+ | [apple/macos/](apple/macos/) | Xcode, XcodeGen, SwiftUI |
+| Платформа | Изходен код | Версия | Инструменти |
+| --- | --- | --- | --- |
+| Android (Java, оригинал) | [android/](android/) | 1.10 (12) | Android Studio, Gradle |
+| Android (Kotlin/Compose) | [android-kotlin/](android-kotlin/) | 2.0-kotlin-9 | Android Studio, Gradle, JDK 21 |
+| iOS / iPadOS 17+ | [apple/ios/](apple/ios/) | 1.26 (30) | Xcode, XcodeGen, SwiftUI |
+| macOS 14+ | [apple/macos/](apple/macos/) | 1.26 (30) | Xcode, XcodeGen, SwiftUI |
+| Linux | [linux/](linux/) | 1.26 | .NET 8, Avalonia |
+| Windows | [windows/](windows/) | 1.26 | .NET 8, Avalonia |
 
 ## Компилиране
 
-### Android
+### Android (Kotlin)
 
-Отворете директорията `android/` в Android Studio, изчакайте Gradle Sync и стартирайте приложението на емулатор или устройство. От командния ред:
-
-```powershell
-cd android
-.\gradlew.bat assembleDebug
+```bash
+cd android-kotlin
+./gradlew assembleDebug
 ```
+
+APK-ът е с вградените данни (≈1.3 GB) и работи офлайн. Данните се вграждат от
+`app/src/main/assets/*.zip` (не са в git — вж. по-долу).
+
+### Android (Java, оригинал)
+
+Отворете директорията `android/` в Android Studio и стартирайте приложението.
+От командния ред: `cd android && ./gradlew assembleDebug`.
 
 ### iOS и macOS
 
-Необходими са Mac, Xcode и XcodeGen. За инсталиране на XcodeGen с Homebrew:
+Необходими са Mac, Xcode и XcodeGen (`brew install xcodegen`):
 
 ```bash
-brew install xcodegen
+cd apple/ios && ./Scripts/generate.sh && ./Scripts/build-simulator.sh
+cd apple/macos && ./Scripts/generate.sh && ./Scripts/build-mac.sh
 ```
 
-От корена на репозитория:
+### Linux и Windows
 
 ```bash
-cd apple/ios
-./Scripts/generate.sh
-./Scripts/build-simulator.sh
+cd linux && dotnet build Probujdane.sln -c Release
 ```
 
-Или за macOS:
+## Данни (не са в git)
+
+Големите архиви с данни се вграждат при билд и **не се пазят в git** (над 1 GB):
+
+- `besedi_sqlite.zip` (1.06 GB) — 6 SQLite бази (беседи, музика, молитви, формули,
+  Науката, Завета), картини и песни/паневритмия
+- `beinsabg_extra.zip` (290 MB) — допълнителни колекции (Библията със съдържание,
+  Свещени думи, ноти, стар правопис, аудио връзки за беседите)
+
+Качени са като асети на GitHub Release **`data-2026-12-31.2`**:
+<https://github.com/paro82asparuh/Probujdane/releases/tag/data-2026-12-31.2>
+
+Списъкът (име, размер, sha256, адрес, къде се поставят) е в
+[`data/manifest.json`](data/manifest.json).
+
+Сваляне с една команда от корена на репото (изисква `curl` и `python3`):
 
 ```bash
-cd apple/macos
-./Scripts/generate.sh
-./Scripts/build-mac.sh
+./scripts/fetch-data.sh            # липсващите архиви → apple/*/Resources, android-kotlin/assets
+./scripts/fetch-data.sh --force    # сваля наново
+./scripts/fetch-data.sh --to DIR   # слага копие и в DIR
 ```
 
-Вижте [общата документация за портовете](apple/README.md), както и указанията за [iOS](apple/ios/README.md) и [macOS](apple/macos/README.md). Портовете са версия 1.10 (build 14). За инсталиране на реално Apple устройство е необходимо отделно конфигуриране на подписването.
+Windows: `.\scripts\fetch-data.ps1` (същите опции: `-Force`, `-To`, `-Only`).
 
-## Данни и ресурси
+Скриптовете проверяват **sha256** на всеки файл и продължават прекъснато сваляне.
+`apple/*/Scripts/generate.sh` и Gradle (`checkDataAssets`) викат/проверяват данните
+автоматично, така че `./Scripts/generate.sh` и `./gradlew assembleDebug` работят и на
+чисто клониране.
 
-Приложенията изтеглят бази данни и ресурси при първоначално стартиране. Големите архиви, локалните данни, генерираните Xcode проекти, временните файлове и частните материали за подписване не се съхраняват в Git.
+За Linux/Windows данните се разопаковат при първо стартиране в потребителската папка
+(`~/.local/share/Probujdane/data`, `%LOCALAPPDATA%\Probujdane\data`) — виж
+[`linux/README.md`](linux/README.md) и [`windows/README.md`](windows/README.md).
 
-Приложенията свалят `besedi_sqlite.zip` (~422 MB) при първи старт от:
-https://dl.dropboxusercontent.com/s/qfaxecicfvf1y34/besedi_sqlite.zip?dl=0
-В архива са 6 SQLite бази, 2698 картини и част от музиката. 
-Липсващите mp3 файлове се свалят при поискване от Dropbox линковете в `music_sqlite.db` (`Vocal_File_Link` / `Instrumental_File_Link`)
+## Лиценз и авторство
 
-[Декларация за поверителност](privacy_policy.txt)
-
-## Автори
-
-- Оригинално Android приложение: Аспарух Григоров.
-- iOS и macOS портове: Георги Узунов.
-
+Оригинално Android приложение: Аспарух Григоров. Мултиплатформените версии (Kotlin
+Android, iOS/macOS, Linux/Windows): Георги Узунов.

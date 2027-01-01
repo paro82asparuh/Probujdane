@@ -6,8 +6,8 @@ struct BesediMenuView: View {
 
     var body: some View {
         List {
-            Section {
-                ForEach(showOther ? BesediType.otherMenu : BesediType.mainMenu) { type in
+            Section("Основни") {
+                ForEach(BesediType.mainMenu) { type in
                     NavigationLink(value: Route.besediList(type)) {
                         HStack(spacing: 12) {
                             Image(systemName: icon(for: type))
@@ -18,8 +18,39 @@ struct BesediMenuView: View {
                         .padding(.vertical, 4)
                     }
                 }
-            } header: {
-                Text(showOther ? "Други беседи" : "Беседи")
+            }
+            if !showOther {
+                Section("Поредици") {
+                    ForEach(BesediCycle.all) { cycle in
+                        NavigationLink(value: Route.besediCycle(cycle)) {
+                            HStack(spacing: 12) {
+                                Image(systemName: "text.book.closed.fill")
+                                    .foregroundStyle(.tint)
+                                    .frame(width: 28)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(cycle.title)
+                                    Text(cycle.detail)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+                Section("Други беседи") {
+                    ForEach(BesediType.otherMenu) { type in
+                        NavigationLink(value: Route.besediList(type)) {
+                            HStack(spacing: 12) {
+                                Image(systemName: icon(for: type))
+                                    .foregroundStyle(.tint)
+                                    .frame(width: 28)
+                                Text(type.title)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
             }
         }
         .navigationTitle(showOther ? "Други беседи" : "Беседи")

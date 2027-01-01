@@ -1,12 +1,11 @@
 # План за iOS порта (и после macOS)
 
 Статус: **проучването е завършено (2026-12-20)**, скелетът е заложен в `Sources/Probujdane`.
-Още не е компилирано — няма Mac с Xcode online (iMac `100.120.81.38` timeout на :22,
-MacBook offline).
+Още не е компилирано — няма Mac с Xcode online (нямаше достъпен Mac с Xcode в онзи момент).
 
 ## Фаза 0 — Проучване ✅ (2026-12-20)
 
-- Android кодът: `paro82asparuh/Probujdane` (Java, 11 130 реда).
+- Android кодът: `/tmp/Probujdane` (Java, 11 130 реда).
 - Данните: `Data/besedi_sqlite.zip` свален и проверен (`unzip -tq` → OK), базите
   разопаковани в `Data/extracted/`, схеми и статистики в `docs/DATA-MODEL.md`.
 - Функции и екрани: `docs/RESEARCH.md`.
@@ -27,7 +26,7 @@ MacBook offline).
 ## Фаза 2 — Компилация и корекции на Mac с Xcode (следваща)
 
 1. `brew install xcodegen` (ако липсва)
-2. `cd apple/ios && ./Scripts/generate.sh`
+2. `cd Probujdane-iOSPort && ./Scripts/generate.sh`
 3. `./Scripts/build-simulator.sh` → поправи compile грешки (очаквани: дребни API
    разминавания, `Sendable`/`@MainActor` предупреждения)
 4. Стартирай в iOS Simulator с данни: в `DownloadView` добави дев бутон „Import local

@@ -18,3 +18,12 @@ local.properties
 *.stackdump
 hs_err_pid*.log
 replay_pid*.log
+
+# Големи архиви с данни — не се пазят в git (вж. data/manifest.json и scripts/fetch-data.sh)
+.data-cache/
+apple/*/Sources/Probujdane/Resources/*.zip
+android-kotlin/app/src/main/assets/*.zip
+
+# Ключ за подпис на release APK (не се качва в git)
+keystore.properties
+*.jks

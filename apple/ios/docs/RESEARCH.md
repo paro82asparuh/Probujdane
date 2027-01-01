@@ -1,6 +1,6 @@
 # Проучване на Android приложението „Пробуждане“
 
-Източник: `paro82asparuh/Probujdane` (Git, 54 комита), Java.
+Източник: `/tmp/Probujdane` (git, 54 коммита, `paro82asparuh/Probujdane`), Java.
 Последен комит: `a0b2f8f Commit_2026_07_15_1 Updated bulgarian text typos in strings.xml`.
 `applicationId` = `com.grigorov.iv.asparuh.probujdane` (преди `com.grigorov.asparuh.probujdane`),
 `versionName` 1.10 / `versionCode` 12, minSdk 21, targetSdk 35.

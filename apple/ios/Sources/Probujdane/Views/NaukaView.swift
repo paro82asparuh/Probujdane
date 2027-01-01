@@ -91,25 +91,57 @@ struct NaukaReaderView: View {
 
     @State private var chapters: [NaukaChapter] = []
     @State private var loading = true
+    @State private var chromeVisible = true
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                if loading {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 40)
-                } else {
-                    ForEach(section) { chapter in
-                        chapterView(chapter)
+        Group {
+        if settings.readingMode == .book {
+            bookContent
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if loading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 40)
+                    } else {
+                        ForEach(section) { chapter in
+                            chapterView(chapter)
+                        }
                     }
                 }
+                .padding(16)
+                .readerScrollMarker(space: "naukaScroll")
             }
-            .padding(16)
         }
+        }
+        .coordinateSpace(name: "naukaScroll")
+        .readerScrollTracking(visible: $chromeVisible)
+        .readerChrome(visible: chromeVisible)
         .navigationTitle(section.first?.title.components(separatedBy: "\n").first ?? "Науката")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+    }
+
+    private var bookContent: some View {
+        BookPagedView(paras: bookParas, onTap: { toggleChrome() })
+            .navigationTitle(section.first?.title.components(separatedBy: "\n").first ?? "Науката")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var bookParas: [BookPara] {
+        var out: [BookPara] = []
+        var i = 0
+        for ch in section {
+            if !ch.title.isEmpty {
+                out.append(BookPara(id: i, text: ch.title, kind: .heading, serif: false)); i += 1
+            }
+            if !ch.content.isEmpty {
+                let centered = ch.indentation == "Center"
+                out.append(BookPara(id: i, text: ch.content, kind: centered ? .centered : .body, serif: true)); i += 1
+            }
+        }
+        return out
     }
 
     private var section: [NaukaChapter] {
@@ -138,8 +170,14 @@ struct NaukaReaderView: View {
                     .multilineTextAlignment(textAlignment(chapter))
                     .frame(maxWidth: .infinity, alignment: alignment(chapter))
                     .textSelection(.enabled)
+                    .onTapGesture { toggleChrome() }
             }
         }
+    }
+
+    /// Едно докосване по текста: скрива/показва контролите.
+    private func toggleChrome() {
+        withAnimation(.easeOut(duration: 0.18)) { chromeVisible.toggle() }
     }
 
     private func titleFont(_ chapter: NaukaChapter) -> Font {

@@ -47,6 +47,15 @@ enum QARoute {
         case "zavet": path.append(Route.zavet)
         case "molitvi": path.append(Route.simpleReader(.molitvi))
         case "formuli": path.append(Route.simpleReader(.formuli))
+        case "extra": path.append(Route.extraLibrary)
+        case "extraList": path.append(Route.extraList("svetni_dumi", "Свещени думи на Учителя"))
+        case "extraItem": path.append(Route.extraItem(22882))
+        case "notiList": path.append(Route.extraList("noti", "Ноти към песните"))
+        case "notiItem": path.append(Route.extraItem(22915))
+        case "bibleList": path.append(Route.extraList("bible_uchitelya", "Библията на Учителя"))
+        case "bibleItem": path.append(Route.extraItem(23095))
+        case "starList": path.append(Route.extraList("star_pravopis", "Стар правопис"))
+        case "starItem": path.append(Route.extraItem(26027))
         case "notifications": path.append(Route.notifications)
         default: break
         }
@@ -81,8 +90,16 @@ struct QABesedaHost: View {
         }
         .task {
             guard let store = env.besedi else { return }
-            let loaded = await Task.detached(priority: .userInitiated) {
-                store.list(type: .nedelni).first
+            let wanted = Int(QARoute.argument)
+            let loaded = await Task.detached(priority: .userInitiated) { () -> BesedaSummary? in
+                if let wanted, wanted > 0 {
+                    for t in BesediType.allCases {
+                        if let hit = store.list(type: t).first(where: { $0.link.hasSuffix("id=\(wanted)") }) {
+                            return hit
+                        }
+                    }
+                }
+                return store.list(type: .nedelni).first
             }.value
             summary = loaded
         }

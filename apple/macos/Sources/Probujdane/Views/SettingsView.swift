@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Настройки: размер на текста, данни, информация.
 struct SettingsView: View {
@@ -11,12 +12,120 @@ struct SettingsView: View {
     @State private var confirmDelete = false
     @State private var pendingMusic = 0
 
+    // MARK: - Резервно копие
+
+    @State private var backupDoc: BackupDocument?
+    @State private var backupExport = false
+    @State private var backupImport = false
+    @State private var backupMessage: String?
+    @State private var confirmRestore = false
+    @State private var pendingRestore: BackupService.Payload?
+
+    private var backupSection: some View {
+        Section {
+            Button {
+                Task { await makeBackup() }
+            } label: {
+                Label("Създай резервно копие", systemImage: "square.and.arrow.up")
+            }
+            Button {
+                backupImport = true
+            } label: {
+                Label("Възстанови от резервно копие", systemImage: "square.and.arrow.down")
+            }
+            if let backupMessage {
+                Text(backupMessage)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Резервно копие")
+        } footer: {
+            Text("Архивира любими, бележки, маркери, плейлисти и всички настройки. Запазва се като файл в „Файлове“ — локално, в iCloud Drive или в друга облачна папка. Вградените бази и музика не се включват.")
+        }
+    }
+
+    private func makeBackup() async {
+        let user = env.user
+        let playlists = env.playlists
+        do {
+            let data = try BackupService.make(userDirectory: env.data.userDirectory,
+                                              favorites: user.favorites.count,
+                                              notes: user.notes.count,
+                                              highlights: user.highlights.count,
+                                              playlists: playlists.playlists.count)
+            backupDoc = BackupDocument(data: data)
+            backupMessage = nil
+            backupExport = true
+        } catch {
+            backupMessage = error.localizedDescription
+        }
+    }
+
+    private func handleImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .failure(let error):
+            backupMessage = error.localizedDescription
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let raw = try? Data(contentsOf: url) else {
+                backupMessage = BackupService.BackupError.unreadable.localizedDescription
+                return
+            }
+            do {
+                pendingRestore = try BackupService.parse(raw)
+                confirmRestore = true
+            } catch {
+                backupMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func applyRestore() {
+        guard let payload = pendingRestore else { return }
+        pendingRestore = nil
+        BackupService.applySettings(payload.settings)
+        if let b64 = payload.userdata, let raw = Data(base64Encoded: b64) {
+            env.user.replaceDatabase(with: raw)
+        }
+        if let b64 = payload.playlists, let raw = Data(base64Encoded: b64) {
+            env.playlists.replaceDatabase(with: raw)
+        }
+        // Презареждаме настройките в живия AppSettings.
+        settings.reloadFromDefaults()
+        backupMessage = "Готово. Данните и настройките са възстановени."
+    }
+
     var body: some View {
         Form {
             textSection
+            readingSection
             dataSection
             musicSection
+            backupSection
             aboutSection
+        }
+        .fileExporter(isPresented: $backupExport,
+                      document: backupDoc,
+                      contentType: .json,
+                      defaultFilename: BackupService.fileName()) { result in
+            switch result {
+            case .success(let url):
+                backupMessage = "Готово. Резервното копие е записано: \(url.lastPathComponent)"
+            case .failure(let error):
+                backupMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $backupImport,
+                      allowedContentTypes: [.json]) { result in
+            handleImport(result)
+        }
+        .alert("Възстановяване", isPresented: $confirmRestore) {
+            Button("Отказ", role: .cancel) { pendingRestore = nil }
+            Button("Възстанови", role: .destructive) { applyRestore() }
+        } message: {
+            Text("Това ще замести текущите данни и настройки. Да продължа ли?")
         }
         .navigationTitle("Настройки")
         .task {
@@ -38,6 +147,7 @@ struct SettingsView: View {
             Button("Отказ", role: .cancel) {}
             Button("Изтрий", role: .destructive) {
                 data.removeAllData()
+                env.playlists.reopen()
             }
         } message: {
             Text("Ще бъдат изтрити всички бази, картинки и музикални файлове (около 1 GB). Ще трябва да ги свалите отново.")
@@ -65,7 +175,30 @@ struct SettingsView: View {
         } header: {
             Text("Размер на текста")
         } footer: {
-            Text("От 8 до 30. Същият ключ като в Android приложението.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Това е macOS порт на Android приложението „Пробуждане“, създадено от брат Аспарух Григоров. Съдържа беседи, музика, молитви, формули, „Науката и възпитанието“ и „Завета на цветните лъчи на светлината“.")
+                Text("Благодарим на Бог за възможността да се докоснем до Словото Му. Благодарим на всички Светли същества, на Учителя ни и на всички братя и сестри, които съдействат то да достига до нас. Благодарим Ви!")
+            }
+        }
+    }
+
+    // MARK: - Четене
+
+    private var readingSection: some View {
+        Section {
+            Picker("Начин на четене", selection: $settings.readingMode) {
+                ForEach(ReadingMode.allCases) { m in
+                    Text(m.title).tag(m)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Toggle("Две страници една до друга", isOn: $settings.twoPage)
+                .disabled(settings.readingMode != .book)
+        } header: {
+            Text("Четене")
+        } footer: {
+            Text("„Книга“ показва текста страница по страница, като в iBooks. „Превъртане“ е досегашният изглед.")
         }
     }
 
@@ -93,7 +226,8 @@ struct SettingsView: View {
             Button {
                 Task { await data.downloadAndExtract() }
             } label: {
-                Label("Свали данните отново", systemImage: "arrow.down.circle")
+                Label(data.hasBundledArchive ? "Разархивирай данните отново" : "Свали данните отново",
+                      systemImage: "arrow.down.circle")
             }
             .disabled(data.state.isBusy)
             Button(role: .destructive) {
@@ -105,7 +239,7 @@ struct SettingsView: View {
         } header: {
             Text("Данни")
         } footer: {
-            Text("Локална папка: \(data.dataDirectory.path)\nИзключена от iCloud backup.\nИзточник: \(DataStore.archiveURL.host ?? "")")
+            Text("Локална папка: \(data.dataDirectory.path)\nИзключена от iCloud backup.\nИзточник: \(data.hasBundledArchive ? "вградена в приложението база" : (DataStore.archiveURL.host ?? ""))")
         }
     }
 
@@ -193,8 +327,6 @@ struct SettingsView: View {
     private var aboutSection: some View {
         Section {
             LabeledContent("Версия", value: Self.versionText)
-            LabeledContent("Пакет", value: Bundle.main.bundleIdentifier ?? "—")
-            LabeledContent("Данни", value: "1.10 (12) формат")
             Link(destination: URL(string: "https://www.beinsadouno.org/")!) {
                 Label("beinsadouno.org", systemImage: "safari")
             }

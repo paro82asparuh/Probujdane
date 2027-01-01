@@ -8,5 +8,12 @@ if ! command -v xcodegen >/dev/null 2>&1; then
     exit 1
 fi
 
+# Големите архиви с данни не са в git — свалят се при първи билд (вж. data/manifest.json)
+RES="Sources/Probujdane/Resources"
+if [ ! -f "$RES/besedi_sqlite.zip" ] || [ ! -f "$RES/beinsabg_extra.zip" ]; then
+    echo "Липсват архиви с данни — свалям ги от GitHub Releases…"
+    "$(dirname "$0")/../../../scripts/fetch-data.sh"
+fi
+
 xcodegen generate --spec project.yml
 echo "Готово: Probujdane.xcodeproj"
